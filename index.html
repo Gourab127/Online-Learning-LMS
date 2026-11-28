@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MexGrid App Studio | #19 Online Learning LMS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.22), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(59, 130, 246, 0.22), transparent 42%),
+        radial-gradient(circle at 50% 96%, rgba(245, 158, 11, 0.14), transparent 50%),
+        #05060b;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .perspective-wrap {
+      perspective: 1200px;
+    }
+    .lms-3d-card {
+      transform-style: preserve-3d;
+      --rx: 0deg;
+      --ry: 0deg;
+      --lift: 0px;
+      --gx: 50%;
+      --gy: 50%;
+      transform: translateY(var(--lift)) rotateX(var(--rx)) rotateY(var(--ry));
+      transition: transform 0.15s ease-out, box-shadow 0.25s ease, border-color 0.25s ease;
+      will-change: transform;
+      position: relative;
+    }
+    .lms-3d-card:hover {
+      --lift: -8px;
+      box-shadow: 0 26px 48px -14px rgba(16, 185, 129, 0.28), 0 14px 28px -10px rgba(0, 0.85);
+    }
+    .glare-3d {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.2), transparent 58%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 20;
+    }
+    .lms-3d-card:hover .glare-3d {
+      opacity: 1;
+    }
+    @keyframes lessonPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+    .lesson-playing {
+      animation: lessonPulse 5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Header + Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-xl border-b border-emerald-500/35 px-3.5 py-2.5 shadow-xl space-y-2">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-500 to-blue-500 flex items-center justify-center text-white font-black text-base sm:text-lg shadow-lg">
+          <i class="fas fa-graduation-cap"></i>
+        </div>
+        <div class="min-w-0">
+          <div id="headerLmsBrand" class="text-sm sm:text-base font-black tracking-wide text-white truncate">
+            #19 NEXUS ACADEMY LMS
+          </div>
+          <div class="text-[11px] font-bold text-emerald-300 truncate">
+            Courses, Video Lessons, Quizzes & Progress • Auto-Saved
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="switchTab('tabClassroom')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-black bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-emerald-500/40 cursor-pointer">
+          <i class="fas fa-book-open mr-1 text-emerald-400"></i> Classroom (<span id="headerLessonDone">0/6</span>)
+        </button>
+        <button type="button" onclick="openOfferInbox()" class="px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black bg-gradient-to-r from-emerald-500 to-blue-500 text-white shadow hover:opacity-95 transition cursor-pointer">
+          <i class="fas fa-tags mr-1"></i> Offer
+        </button>
+      </div>
+    </div>
+
+    <!-- Top Quick Switcher Buttons -->
+    <div class="max-w-6xl mx-auto flex items-center gap-1.5 overflow-x-auto pb-0.5">
+      <button type="button" id="topBtn_tabCourses" onclick="switchTab('tabCourses')" class="px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-gradient-to-r from-emerald-500 to-teal-600 text-white shrink-0 cursor-pointer">
+        <i class="fas fa-layer-group mr-1"></i> Courses
+      </button>
+      <button type="button" id="topBtn_tabClassroom" onclick="switchTab('tabClassroom')" class="px-3.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-900 text-slate-300 hover:text-white border border-slate-800 shrink-0 cursor-pointer">
+        <i class="fas fa-play-circle mr-1 text-emerald-400"></i> Classroom & Quiz
+      </button>
+      <button type="button" id="topBtn_tabWallet" onclick="switchTab('tabWallet')" class="px-3.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-900 text-slate-300 hover:text-white border border-slate-800 shrink-0 cursor-pointer">
+        <i class="fas fa-wallet mr-1 text-sky-400"></i> Tuition Wallet
+      </button>
+      <button type="button" onclick="openOfferInbox()" class="px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-amber-400/15 text-amber-300 border border-amber-400/40 shrink-0 cursor-pointer">
+        <i class="fas fa-crown mr-1"></i> Plans & Offer
+      </button>
+    </div>
+  </header>
+
+  <!-- Right Quick Dock -->
+  <aside class="hidden sm:flex fixed right-3 top-1/2 -translate-y-1/2 z-40 flex-col gap-2 bg-slate-900/95 border border-emerald-500/35 p-2 rounded-2xl shadow-2xl">
+    <button type="button" onclick="switchTab('tabCourses')" title="Course Catalog" class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-sm flex items-center justify-center cursor-pointer">
+      <i class="fas fa-layer-group"></i>
+    </button>
+    <button type="button" onclick="switchTab('tabClassroom')" title="Lessons & Quiz" class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white text-sm flex items-center justify-center cursor-pointer">
+      <i class="fas fa-play-circle"></i>
+    </button>
+    <button type="button" onclick="switchTab('tabWallet')" title="Tuition Wallet" class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 text-sm flex items-center justify-center cursor-pointer">
+      <i class="fas fa-wallet"></i>
+    </button>
+    <button type="button" onclick="openOfferInbox()" title="Plans & Offer" class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white text-sm flex items-center justify-center cursor-pointer">
+      <i class="fas fa-tags"></i>
+    </button>
+  </aside>
+
+  <main class="max-w-6xl mx-auto px-3.5 sm:px-4 pt-4">
+
+    <!-- ==================== TAB 1: COURSE CATALOG & STUDENT HUB ==================== -->
+    <section id="tabCourses" class="space-y-4">
+
+      <!-- Hero & Live Academy Brand Box -->
+      <div class="rounded-3xl bg-gradient-to-br from-emerald-600/20 via-slate-900 to-blue-600/15 border border-emerald-400/40 p-4 sm:p-6 shadow-2xl space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+              <i class="fas fa-chalkboard-user"></i> #19 ONLINE LEARNING LMS • COURSES + LESSONS + QUIZ
+            </div>
+            <h1 id="heroLmsTitle" class="text-xl sm:text-3xl font-black text-white leading-tight">
+              Nexus Academy LMS — Courses, Video Lessons & Assessments
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-200 max-w-2xl leading-relaxed">
+              Structured online learning hub with 3D course cards, interactive lesson completion tracking, instant quiz checks, student notes/comments, and persistent browser storage.
+            </p>
+          </div>
+
+          <!-- Student Profile & Overall Progress Box -->
+          <div class="rounded-2xl bg-slate-950/90 border border-emerald-400/35 p-3.5 sm:min-w-[320px] space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold uppercase text-emerald-300">
+                <i class="fas fa-user-graduate mr-1"></i> Active Learner
+              </span>
+              <span id="overallCompletionBadge" class="text-[11px] font-black text-amber-300">0% Complete</span>
+            </div>
+            <input type="text" id="learnerNameInput" oninput="saveLmsState()" placeholder="Student Name" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs font-bold text-white" />
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div id="overallProgressBar" class="h-full bg-gradient-to-r from-emerald-400 to-blue-500 w-0 transition-all duration-300"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Academy Name Customizer -->
+        <div class="rounded-2xl bg-slate-950/85 border border-emerald-400/25 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="text-xs font-extrabold text-emerald-300 shrink-0">
+            <i class="fas fa-wand-magic-sparkles mr-1"></i> Live Academy / LMS Brand Name:
+          </div>
+          <div class="flex flex-1 flex-col sm:flex-row gap-2">
+            <input type="text" id="customLmsInput" placeholder="Enter your school, coaching, or LMS name..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs font-bold text-white" />
+            <button type="button" onclick="applyCustomLmsName()" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-blue-500 text-white shrink-0 cursor-pointer">
+              Apply
+            </button>
+            <button type="button" onclick="resetCustomLmsName()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 cursor-pointer">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Colorful KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="rounded-2xl bg-gradient-to-br from-emerald-600/25 to-slate-900 border border-emerald-400/45 p-3.5 sm:p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-emerald-300">ACTIVE COURSES</span>
+            <i class="fas fa-book text-emerald-400"></i>
+          </div>
+          <div class="text-lg sm:text-2xl font-black text-white mt-1">6 Courses</div>
+          <div class="text-[10px] text-emerald-200 mt-0.5">Tech, design, business & skills</div>
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-br from-blue-600/25 to-slate-900 border border-blue-400/45 p-3.5 sm:p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-blue-300">QUIZ SCORE</span>
+            <i class="fas fa-award text-blue-400"></i>
+          </div>
+          <div id="kpiQuizScore" class="text-lg sm:text-2xl font-black text-white mt-1">0 / 3</div>
+          <div class="text-[10px] text-blue-200 mt-0.5">Saved practice check</div>
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-br from-amber-500/25 to-slate-900 border border-amber-400/45 p-3.5 sm:p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-amber-300">TUITION WALLET</span>
+            <i class="fas fa-wallet text-amber-400"></i>
+          </div>
+          <div id="kpiLmsWallet" class="text-lg sm:text-2xl font-black text-white mt-1">$650.00</div>
+          <div class="text-[10px] text-amber-200 mt-0.5">Persisted across refreshes</div>
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-br from-purple-600/25 to-slate-900 border border-purple-400/45 p-3.5 sm:p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-purple-300">SUPPORT</span>
+            <i class="fas fa-shield-halved text-purple-400"></i>
+          </div>
+          <div class="text-lg sm:text-2xl font-black text-white mt-1">3 Years Free</div>
+          <div class="text-[10px] text-purple-200 mt-0.5">On delivered features</div>
+        </div>
+      </div>
+
+      <!-- Course Filter Pills -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" id="cFilterALL" onclick="filterCourses('ALL')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 cursor-pointer">
+            All Courses (6)
+          </button>
+          <button type="button" id="cFilterTech" onclick="filterCourses('Tech')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-slate-300 border border-slate-700 cursor-pointer">
+            Tech & Coding
+          </button>
+          <button type="button" id="cFilterDesign" onclick="filterCourses('Design')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-slate-300 border border-slate-700 cursor-pointer">
+            Design & Growth
+          </button>
+        </div>
+        <div id="lmsToast" class="text-xs font-extrabold text-emerald-300"></div>
+      </div>
+
+      <!-- 3D Course Cards Grid -->
+      <div id="lmsCoursesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- English Description Box -->
+      <div id="lmsAboutBox" class="rounded-3xl bg-gradient-to-br from-slate-900 via-emerald-950/20 to-slate-900 border border-emerald-400/40 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base sm:text-lg font-black text-white">
+            <i class="fas fa-circle-info text-emerald-400 mr-2"></i>#19 Online Learning LMS — Platform Overview
+          </h2>
+          <span class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+            20% OFF Today • 50% Now / 50% After Delivery
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-2xl bg-gradient-to-br from-emerald-600/20 to-slate-950 border border-emerald-400/35 p-3.5">
+            <h3 class="text-xs font-black text-emerald-300 uppercase">Structured Course Catalog</h3>
+            <p class="text-xs text-slate-200 mt-1.5 leading-relaxed">
+              Organizes courses by track with 3D cards, enrollment/completion toggles, and instant launch into the classroom.
+            </p>
+          </div>
+          <div class="rounded-2xl bg-gradient-to-br from-blue-600/20 to-slate-950 border border-blue-400/35 p-3.5">
+            <h3 class="text-xs font-black text-blue-300 uppercase">Lessons & Quiz Check</h3>
+            <p class="text-xs text-slate-200 mt-1.5 leading-relaxed">
+              Includes lesson preview playback, progress bar tracking, and a 3-question LMS quiz with automatic score saving.
+            </p>
+          </div>
+          <div class="rounded-2xl bg-gradient-to-br from-amber-500/20 to-slate-950 border border-amber-400/35 p-3.5">
+            <h3 class="text-xs font-black text-amber-300 uppercase">Learner Notes & Likes</h3>
+            <p class="text-xs text-slate-200 mt-1.5 leading-relaxed">
+              Students can like courses, share links, and post study notes/comments that persist across browser refreshes.
+            </p>
+          </div>
+          <div class="rounded-2xl bg-gradient-to-br from-purple-600/20 to-slate-950 border border-purple-400/35 p-3.5">
+            <h3 class="text-xs font-black text-purple-300 uppercase">3-Year Support & Add-Ons</h3>
+            <p class="text-xs text-slate-200 mt-1.5 leading-relaxed">
+              Any bug or issue in delivered features is fixed free for 3 years; brand-new features or extra add-ons requested later are charged separately.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CLASSROOM PLAYER, LESSONS & QUIZ ==================== -->
+    <section id="tabClassroom" class="hidden space-y-4">
+      <div class="rounded-3xl bg-gradient-to-br from-blue-600/20 via-slate-900 to-slate-950 border border-blue-400/40 p-4 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg sm:text-2xl font-black text-white">
+              <i class="fas fa-play-circle text-blue-400 mr-2"></i>Interactive Classroom & Lesson Checklist
+            </h2>
+            <p class="text-xs text-slate-300 mt-0.5">Mark lessons completed, run a 6–10s lesson clip preview, and complete the quick quiz.</p>
+          </div>
+          <div class="px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/45 text-right">
+            <div class="text-[10px] font-extrabold uppercase text-emerald-200">Completed Lessons</div>
+            <div id="classroomDoneCount" class="text-lg sm:text-xl font-black text-emerald-300">0 / 6</div>
+          </div>
+        </div>
+
+        <!-- Active Lesson Preview Box -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden space-y-3 p-4">
+            <div class="relative rounded-xl overflow-hidden border border-slate-800 bg-slate-900">
+              <img id="lessonPreviewImg" src="" alt="Lesson Preview" class="w-full h-52 sm:h-64 object-cover" />
+              <span id="lessonCountdownBadge" class="absolute top-3 right-3 px-3 py-1 rounded-full text-[11px] font-black bg-amber-400 text-slate-950">
+                8s Ready
+              </span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="lessonProgressBar" class="h-full bg-gradient-to-r from-emerald-400 to-blue-500 w-0 transition-all duration-150"></div>
+            </div>
+            <div id="lessonStatusText" class="text-xs font-extrabold text-emerald-300">
+              Select a lesson below and click Preview Clip.
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="playActiveLessonClip()" class="px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-blue-500 text-white cursor-pointer">
+                <i class="fas fa-play mr-1"></i> Preview Lesson Clip
+              </button>
+              <button type="button" onclick="toggleActiveLessonDone()" class="px-4 py-2 rounded-xl text-xs font-black bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/35 cursor-pointer">
+                <i class="fas fa-check mr-1"></i> Toggle Lesson Complete
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Assessment Quiz -->
+          <div class="rounded-2xl bg-slate-950 border border-blue-500/35 p-4 space-y-3">
+            <h3 class="text-sm font-black text-blue-300">
+              <i class="fas fa-clipboard-check mr-1"></i> Quick Knowledge Check
+            </h3>
+            <p class="text-xs text-slate-300">Answer all 3 questions and submit to save your score.</p>
+
+            <div class="space-y-2 text-xs">
+              <div class="font-bold text-white">1. What tracks learner progress across reloads?</div>
+              <select id="q1Select" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white">
+                <option value="">Choose answer...</option>
+                <option value="localStorage">Browser localStorage state</option>
+                <option value="none">Nothing is saved</option>
+              </select>
+            </div>
+
+            <div class="space-y-2 text-xs">
+              <div class="font-bold text-white">2. How are delivered feature bugs handled?</div>
+              <select id="q2Select" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white">
+                <option value="">Choose answer...</option>
+                <option value="3yr">Free support for 3 years</option>
+                <option value="never">No support included</option>
+              </select>
+            </div>
+
+            <div class="space-y-2 text-xs">
+              <div class="font-bold text-white">3. What is the payment split rule?</div>
+              <select id="q3Select" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white">
+                <option value="">Choose answer...</option>
+                <option value="50_50">50% now & 50% after delivery</option>
+                <option value="100_later">100% after 2 years</option>
+              </select>
+            </div>
+
+            <button type="button" onclick="submitLmsQuiz()" class="w-full py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-blue-500 to-indigo-600 text-white cursor-pointer">
+              Submit Quiz Score
+            </button>
+            <div id="quizResultMsg" class="text-xs font-extrabold text-amber-300"></div>
+          </div>
+        </div>
+
+        <!-- Lesson Modules List -->
+        <div id="lmsLessonsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TUITION WALLET ==================== -->
+    <section id="tabWallet" class="hidden space-y-4">
+      <div class="rounded-3xl bg-slate-900/95 border border-emerald-500/35 p-4 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg sm:text-xl font-black text-white">
+              <i class="fas fa-wallet text-emerald-400 mr-2"></i>Student & Academy Tuition Wallet
+            </h2>
+            <p class="text-xs text-slate-300 mt-0.5">Add or withdraw tuition credit; balances and transactions persist across refreshes.</p>
+          </div>
+          <div class="px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/45 text-right">
+            <div class="text-[10px] font-extrabold uppercase text-emerald-200">Wallet Balance</div>
+            <div id="walletTabBal" class="text-lg sm:text-xl font-black text-emerald-300">$650.00</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-slate-950 border border-emerald-500/35 p-4 space-y-3">
+            <h3 class="text-sm font-black text-emerald-300"><i class="fas fa-arrow-down mr-1"></i>Add Tuition Credit</h3>
+            <input type="number" id="lmsDepAmt" placeholder="Amount ($), e.g. 150" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+            <button type="button" onclick="doLmsDeposit()" class="w-full py-2.5 rounded-xl text-xs font-black bg-emerald-500 text-slate-950 cursor-pointer">
+              Deposit Credit
+            </button>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-amber-500/35 p-4 space-y-3">
+            <h3 class="text-sm font-black text-amber-300"><i class="fas fa-arrow-up mr-1"></i>Withdraw / Refund</h3>
+            <input type="number" id="lmsWdAmt" placeholder="Amount ($), e.g. 50" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+            <button type="button" onclick="doLmsWithdraw()" class="w-full py-2.5 rounded-xl text-xs font-black bg-amber-400 text-slate-950 cursor-pointer">
+              Withdraw Credit
+            </button>
+          </div>
+        </div>
+
+        <div id="lmsWalletLedger" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-6 rounded-3xl bg-gradient-to-b from-slate-900/95 to-slate-950 border border-emerald-500/30 px-5 py-6 text-center shadow-xl">
+      <div id="footerLmsBrand" class="text-lg font-black text-white tracking-tight">#19 Nexus Academy LMS</div>
+      <div class="text-xs text-slate-400 mt-1">MexGrid App Studio • Online Learning LMS, Courses & Assessments</div>
+      <div class="flex flex-wrap items-center justify-center gap-4 mt-4 text-xs font-bold text-slate-300">
+        <button type="button" onclick="switchTab('tabCourses')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:text-emerald-300 border border-slate-800 cursor-pointer">Courses</button>
+        <button type="button" onclick="switchTab('tabClassroom')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:text-blue-300 border border-slate-800 cursor-pointer">Classroom</button>
+        <button type="button" onclick="switchTab('tabWallet')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:text-amber-300 border border-slate-800 cursor-pointer">Wallet</button>
+        <button type="button" onclick="openOfferInbox()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:text-rose-300 border border-slate-800 cursor-pointer">Offer</button>
+        <button type="button" onclick="scrollToLmsAbout()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:text-purple-300 border border-slate-800 cursor-pointer">About</button>
+      </div>
+      <div class="text-[11px] text-slate-500 mt-4">© 2026 MexGrid App Studio. All Rights Reserved.</div>
+    </footer>
+  </main>
+
+  <!-- ==================== COURSE NOTES & COMMENTS MODAL ==================== -->
+  <div id="courseNotesModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
+    <div class="w-full max-w-xl rounded-3xl bg-slate-950 border border-emerald-500/50 p-5 sm:p-6 relative shadow-2xl space-y-4">
+      <button type="button" onclick="closeCourseNotes()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center cursor-pointer">
+        <i class="fas fa-times"></i>
+      </button>
+
+      <div>
+        <span class="inline-block px-3 py-1 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/45">
+          COURSE NOTES & DISCUSSION
+        </span>
+        <h3 id="notesModalTitle" class="text-lg sm:text-xl font-black text-white mt-2"></h3>
+        <p id="notesModalMeta" class="text-xs text-slate-300 mt-0.5"></p>
+      </div>
+
+      <div id="notesModalList" class="space-y-1.5 text-xs text-slate-300 max-h-40 overflow-y-auto rounded-2xl bg-slate-900 p-3 border border-slate-800"></div>
+
+      <div class="flex gap-2">
+        <input type="text" id="notesModalInput" placeholder="Write a study note or question..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+        <button type="button" id="notesModalSendBtn" class="px-4 py-2 rounded-xl text-xs font-black bg-emerald-500 text-slate-950 cursor-pointer">
+          Save Note
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== OFFER INBOX MODAL ==================== -->
+  <div id="offerModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-3 overflow-y-auto">
+    <div class="w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-3xl bg-slate-950 border border-emerald-500/50 p-5 sm:p-6 relative shadow-2xl">
+      <button type="button" onclick="closeOfferInbox()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center cursor-pointer">
+        <i class="fas fa-times"></i>
+      </button>
+
+      <div class="pr-10">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/45">
+          20% OFF TODAY • INR (₹) & CRYPTO (USDT) • 3-YEAR FREE SUPPORT
+        </span>
+        <h2 class="text-xl sm:text-2xl font-black text-white mt-2">#19 Online Learning LMS — Plans & Offer</h2>
+        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+          <strong class="text-white">Payment Rule:</strong> Pay 50% now and 50% after delivery.
+          <strong class="text-white">3-Year Support Rule:</strong> Any bug or issue in delivered features is fixed free for 3 years; brand-new features or extra add-ons requested later are charged separately.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 mt-4">
+        <span class="text-xs font-bold text-slate-400 mr-1">Checkout Currency:</span>
+        <button type="button" id="currBtnINR" onclick="changeCurrency('INR')" class="px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-blue-500 text-white cursor-pointer">
+          Pay in INR (₹)
+        </button>
+        <button type="button" id="currBtnCRYPTO" onclick="changeCurrency('CRYPTO')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer">
+          Pay in Crypto (USDT)
+        </button>
+      </div>
+
+      <div id="offerTiersGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4"></div>
+
+      <div class="mt-5 rounded-2xl bg-gradient-to-r from-slate-900 via-emerald-950/35 to-slate-900 border border-emerald-500/40 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div id="selectedOfferSummary" class="text-xs sm:text-sm font-black text-emerald-300"></div>
+          <div class="text-[11px] text-slate-300 mt-0.5">100% Genuine • 50% Now / 50% After Delivery • 3-Year Free Support on Delivered Features</div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="orderSelectedOffer()" class="px-4 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md cursor-pointer">
+            <i class="fab fa-whatsapp mr-1"></i> Order Now
+          </button>
+          <button type="button" onclick="paySelectedOffer()" class="px-4 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-md cursor-pointer">
+            <i class="fas fa-qrcode mr-1"></i> Pay Now
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fallback Pay Modal -->
+  <div id="fallbackPayModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="w-full max-w-md rounded-3xl bg-slate-950 border border-emerald-500/50 p-5 relative shadow-2xl">
+      <button type="button" onclick="closeFallbackPay()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center cursor-pointer">
+        <i class="fas fa-times"></i>
+      </button>
+      <span class="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/45">
+        PAY GATEWAY HANDOFF
+      </span>
+      <h3 class="text-lg font-black text-white mt-2">Proceed to Pay</h3>
+      <p id="fallbackPayMessage" class="text-xs text-slate-300 mt-2 leading-relaxed"></p>
+      <div class="flex flex-wrap gap-2 mt-4">
+        <button type="button" onclick="orderSelectedOffer()" class="px-4 py-2 rounded-xl text-xs font-black bg-emerald-600 text-white cursor-pointer">
+          <i class="fab fa-whatsapp mr-1"></i> Confirm via WhatsApp
+        </button>
+        <button type="button" onclick="closeFallbackPay()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 cursor-pointer">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-xl border-t border-emerald-500/35 px-2.5 py-2">
+    <div class="max-w-2xl mx-auto grid grid-cols-5 gap-1.5">
+      <button type="button" id="nav_tabCourses" onclick="switchTab('tabCourses')" class="py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white cursor-pointer">
+        <i class="fas fa-layer-group"></i><span>Courses</span>
+      </button>
+      <button type="button" id="nav_tabClassroom" onclick="switchTab('tabClassroom')" class="py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-slate-900 text-slate-300 hover:text-white cursor-pointer">
+        <i class="fas fa-play-circle"></i><span>Lessons</span>
+      </button>
+      <button type="button" id="nav_tabWallet" onclick="switchTab('tabWallet')" class="py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-slate-900 text-slate-300 hover:text-white cursor-pointer">
+        <i class="fas fa-wallet"></i><span>Wallet</span>
+      </button>
+      <button type="button" onclick="scrollToLmsAbout()" class="py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-slate-900 text-slate-300 hover:text-white cursor-pointer">
+        <i class="fas fa-info-circle"></i><span>About</span>
+      </button>
+      <button type="button" onclick="openOfferInbox()" class="py-2 px-1 rounded-xl text-[11px] font-black flex flex-col items-center gap-0.5 bg-gradient-to-r from-amber-400 to-emerald-500 text-slate-950 cursor-pointer">
+        <i class="fas fa-tags"></i><span>Offer</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const LMS_KEY = "mexgrid_item19_lms_v1";
+    const COMPANY_NAME = "MexGrid App Studio";
+    const APP_TITLE = "#19 Online Learning LMS";
+    const FALLBACK_WA = "919876543210";
+
+    const LMS_PLANS = [
+      {
+        id: "basic",
+        name: "Basic",
+        badge: "COURSE CATALOG + LESSON LIST + NOTES",
+        gradient: "from-emerald-600/25 via-slate-900 to-slate-950 border-emerald-400/50",
+        desc: "3D course cards, category filters, lesson checklist & student notes.",
+        inrReg: 39000, inrOff: 31200,
+        usdtReg: 500, usdtOff: 400
+      },
+      {
+        id: "middle",
+        name: "Middle",
+        badge: "CLASSROOM PREVIEW, QUIZ & TUITION WALLET",
+        gradient: "from-blue-600/25 via-emerald-950/60 to-slate-900 border-blue-400/60",
+        desc: "Lesson clip preview, progress bar, quiz scoring & persistent wallet.",
+        inrReg: 75000, inrOff: 60000,
+        usdtReg: 960, usdtOff: 768
+      },
+      {
+        id: "full",
+        name: "Full",
+        badge: "COMPLETE LMS SUITE & LIVE ACADEMY BRANDING",
+        gradient: "from-amber-500/25 via-blue-950/60 to-slate-900 border-amber-400/55",
+        desc: "Full learning management hub with custom brand & transaction ledger.",
+        inrReg: 118000, inrOff: 94400,
+        usdtReg: 1510, usdtOff: 1208
+      }
+    ];
+
+    const LMS_COURSES = [
+      {
+        id: "c1", track: "Tech", badge: "WEB & APP DEV",
+        title: "Full-Stack Web & Mobile Packaging", instructor: "Prof. Ananya Roy • 18 Lessons",
+        img: "https://cdn.dribbble.com/userupload/44541464/file/2baacf6f37b8ace0e39da9bcd45f933c.png?resize=752x&vertical=center",
+        desc: "Build responsive web interfaces, track progress, and prepare mobile app builds."
+      },
+      {
+        id: "c2", track: "Design", badge: "PRODUCT UI/UX",
+        title: "Modern Dashboard & Interface Design", instructor: "Neha Verma • 14 Lessons",
+        img: "https://cdn.dribbble.com/userupload/44541464/file/2baacf6f37b8ace0e39da9bcd45f933c.png?resize=752x&vertical=center",
+        desc: "Design clear student dashboards, visual cards, and accessible navigation flows."
+      },
+      {
+        id: "c3", track: "Tech", badge: "DIGITAL NOTES",
+        title: "Smart Study Notes & Exam Systems", instructor: "Dr. Siddharth Sen • 12 Lessons",
+        img: "https://www.ecampusnews.com/files/2014/01/notes221.jpg",
+        desc: "Structured note-taking, active recall, and organized revision workflows."
+      },
+      {
+        id: "c4", track: "Design", badge: "CREATOR MEDIA",
+        title: "Studio Lighting & Video Lessons", instructor: "Meera Sen • 16 Lessons",
+        img: "https://stringlinepictures.com/wp-content/uploads/2022/04/filmlightingtechniques-featured-scaled.jpeg",
+        desc: "Record clear educational videos with balanced lighting and clean framing."
+      },
+      {
+        id: "c5", track: "Tech", badge: "CLOUD & DATA",
+        title: "Databases, Storage & App Logic", instructor: "Kabir Roy • 15 Lessons",
+        img: "https://www.ecampusnews.com/files/2014/01/notes221.jpg",
+        desc: "Persist user progress, scores, and transactions reliably across sessions."
+      },
+      {
+        id: "c6", track: "Design", badge: "LAUNCH & GROWTH",
+        title: "Course Launch & Student Retention", instructor: "Riya Das • 10 Lessons",
+        img: "https://cdn.dribbble.com/userupload/44541464/file/2baacf6f37b8ace0e39da9bcd45f933c.png?resize=752x&vertical=center",
+        desc: "Launch cohorts, run quizzes, and keep learners engaged through completion."
+      }
+    ];
+
+    const LMS_LESSONS = [
+      { id: "l1", course: "Web & App Dev", title: "Module 1: Course Structure & Routing", durSec: 8, img: "https://cdn.dribbble.com/userupload/44541464/file/2baacf6f37b8ace0e39da9bcd45f933c.png?resize=752x&vertical=center" },
+      { id: "l2", course: "Product UI/UX", title: "Module 2: Card Hierarchy & Progress Bars", durSec: 7, img: "https://cdn.dribbble.com/userupload/44541464/file/2baacf6f37b8ace0e39da9bcd45f933c.png?resize=752x&vertical=center" },
+      { id: "l3", course: "Study Notes", title: "Module 3: Structured Note-Taking Habits", durSec: 6, img: "https://www.ecampusnews.com/files/2014/01/notes221.jpg" },
+      { id: "l4", course: "Video Lessons", title: "Module 4: Lighting & Framing for Teaching", durSec: 9, img: "https://stringlinepictures.com/wp-content/uploads/2022/04/filmlightingtechniques-featured-scaled.jpeg" },
+      { id: "l5", course: "Databases", title: "Module 5: Saving State & Scores Safely", durSec: 8, img: "https://www.ecampusnews.com/files/2014/01/notes221.jpg" },
+      { id: "l6", course: "Launch & Growth", title: "Module 6: Assessments & Completion Flow", durSec: 10, img: "https://cdn.dribbble.com/userupload/44541464/file/2baacf6f37b8ace0e39da9bcd45f933c.png?resize=752x&vertical=center" }
+    ];
+
+    const DEFAULT_LMS_STATE = {
+      brand: "#19 Nexus Academy LMS",
+      learnerName: "Aarav Ghosh",
+      wallet: 650.00,
+      completedLessons: ["l1"],
+      activeLessonId: "l1",
+      quizScore: 0,
+      courseMeta: {
+        c1: { likes: 34, liked: false, shares: 8, notes: ["Great module layout."] },
+        c2: { likes: 28, liked: false, shares: 5, notes: [] },
+        c3: { likes: 41, liked: false, shares: 11, notes: ["Note-taking tips helped a lot."] },
+        c4: { likes: 22, liked: false, shares: 4, notes: [] },
+        c5: { likes: 30, liked: false, shares: 6, notes: [] },
+        c6: { likes: 19, liked: false, shares: 3, notes: [] }
+      },
+      ledger: [
+        { tag: "DEPOSIT", detail: "Opening Academy Tuition Wallet", amt: "+$650.00", isPos: true }
+      ]
+    };
+
+    function loadLmsState() {
+      try {
+        const raw = localStorage.getItem(LMS_KEY);
+        if (!raw) return structuredClone(DEFAULT_LMS_STATE);
+        const p = JSON.parse(raw);
+        const mergedMeta = structuredClone(DEFAULT_LMS_STATE.courseMeta);
+        if (p.courseMeta && typeof p.courseMeta === "object") {
+          Object.keys(mergedMeta).forEach(k => {
+            if (p.courseMeta[k]) {
+              mergedMeta[k] = {
+                likes: typeof p.courseMeta[k].likes === "number" ? p.courseMeta[k].likes : mergedMeta[k].likes,
+                liked: Boolean(p.courseMeta[k].liked),
+                shares: typeof p.courseMeta[k].shares === "number" ? p.courseMeta[k].shares : mergedMeta[k].shares,
+                notes: Array.isArray(p.courseMeta[k].notes) ? p.courseMeta[k].notes : mergedMeta[k].notes
+              };
+            }
+          });
+        }
+        return {
+          brand: p.brand || DEFAULT_LMS_STATE.brand,
+          learnerName: p.learnerName || DEFAULT_LMS_STATE.learnerName,
+          wallet: typeof p.wallet === "number" ? p.wallet : DEFAULT_LMS_STATE.wallet,
+          completedLessons: Array.isArray(p.completedLessons) ? p.completedLessons : DEFAULT_LMS_STATE.completedLessons,
+          activeLessonId: p.activeLessonId || DEFAULT_LMS_STATE.activeLessonId,
+          quizScore: typeof p.quizScore === "number" ? p.quizScore : DEFAULT_LMS_STATE.quizScore,
+          courseMeta: mergedMeta,
+          ledger: Array.isArray(p.ledger) && p.ledger.length ? p.ledger : DEFAULT_LMS_STATE.ledger
+        };
+      } catch (_) {
+        return structuredClone(DEFAULT_LMS_STATE);
+      }
+    }
+
+    let lmsState = loadLmsState();
+    let activeCourseFilter = "ALL";
+    let activeCurrency = "INR";
+    let activePlanId = "middle";
+    let lessonTimer = null;
+    let activeNotesCourseId = null;
+
+    function saveLmsState() {
+      lmsState.learnerName = (document.getElementById("learnerNameInput")?.value || lmsState.learnerName).trim() || "Student";
+      try {
+        localStorage.setItem(LMS_KEY, JSON.stringify(lmsState));
+      } catch (_) {}
+    }
+
+    function applyLmsBrand() {
+      document.getElementById("headerLmsBrand").innerText = lmsState.brand.toUpperCase();
+      document.getElementById("heroLmsTitle").innerText = `${lmsState.brand} — Courses, Video Lessons & Assessments`;
+      document.getElementById("footerLmsBrand").innerText = lmsState.brand;
+      document.getElementById("learnerNameInput").value = lmsState.learnerName;
+    }
+
+    function applyCustomLmsName() {
+      const val = (document.getElementById("customLmsInput").value || "").trim();
+      if (!val) return;
+      lmsState.brand = val;
+      applyLmsBrand();
+      saveLmsState();
+      document.getElementById("lmsToast").innerText = `Academy name saved as "${val}"`;
+    }
+
+    function resetCustomLmsName() {
+      lmsState.brand = DEFAULT_LMS_STATE.brand;
+      document.getElementById("customLmsInput").value = "";
+      applyLmsBrand();
+      saveLmsState();
+      document.getElementById("lmsToast").innerText = "Reset to default LMS name.";
+    }
+
+    function syncLmsStats() {
+      const doneCnt = lmsState.completedLessons.length;
+      const totalCnt = LMS_LESSONS.length;
+      const pct = Math.round((doneCnt / totalCnt) * 100);
+
+      document.getElementById("headerLessonDone").innerText = `${doneCnt}/${totalCnt}`;
+      document.getElementById("classroomDoneCount").innerText = `${doneCnt} / ${totalCnt}`;
+      document.getElementById("overallCompletionBadge").innerText = `${pct}% Complete`;
+      document.getElementById("overallProgressBar").style.width = `${pct}%`;
+      document.getElementById("kpiQuizScore").innerText = `${lmsState.quizScore} / 3`;
+      document.getElementById("kpiLmsWallet").innerText = `$${lmsState.wallet.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+      document.getElementById("walletTabBal").innerText = `$${lmsState.wallet.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+    }
+
+    function getCourseMeta(cid) {
+      if (!lmsState.courseMeta[cid]) {
+        lmsState.courseMeta[cid] = { likes: 0, liked: false, shares: 0, notes: [] };
+      }
+      return lmsState.courseMeta[cid];
+    }
+
+    function toggleCourseLike(cid) {
+      const m = getCourseMeta(cid);
+      m.liked = !m.liked;
+      m.likes += m.liked ? 1 : -1;
+      saveLmsState();
+      renderCourses();
+    }
+
+    function shareCourseItem(cid) {
+      const c = LMS_COURSES.find(x => x.id === cid);
+      const m = getCourseMeta(cid);
+      m.shares += 1;
+      saveLmsState();
+      renderCourses();
+      document.getElementById("lmsToast").innerText = `Shared "${c?.title}" (${m.shares} shares • saved)`;
+    }
+
+    function openCourseNotes(cid) {
+      const c = LMS_COURSES.find(x => x.id === cid);
+      if (!c) return;
+      activeNotesCourseId = cid;
+      const m = getCourseMeta(cid);
+
+      document.getElementById("notesModalTitle").innerText = c.title;
+      document.getElementById("notesModalMeta").innerText = c.instructor;
+      document.getElementById("notesModalList").innerHTML = m.notes.length
+        ? m.notes.map(n => `<div class="rounded-lg bg-slate-950 px-2.5 py-1.5 border border-slate-800">${n}</div>`).join("")
+        : `<div class="text-slate-500">No notes saved for this course yet.</div>`;
+
+      document.getElementById("notesModalSendBtn").onclick = () => {
+        const inp = document.getElementById("notesModalInput");
+        const val = (inp.value || "").trim();
+        if (!val) return;
+        m.notes.push(`${lmsState.learnerName}: ${val}`);
+        inp.value = "";
+        saveLmsState();
+        renderCourses();
+        openCourseNotes(cid);
+      };
+
+      document.getElementById("courseNotesModal").classList.remove("hidden");
+    }
+
+    function closeCourseNotes() {
+      activeNotesCourseId = null;
+      document.getElementById("courseNotesModal").classList.add("hidden");
+    }
+
+    function attach3DTilt() {
+      document.querySelectorAll(".lms-3d-card").forEach(card => {
+        card.addEventListener("mousemove", (e) => {
+          const r = card.getBoundingClientRect();
+          const x = ((e.clientX - r.left) / r.width) * 100;
+          const y = ((e.clientY - r.top) / r.height) * 100;
+          card.style.setProperty("--ry", `${((x / 100 - 0.5) * 14).toFixed(2)}deg`);
+          card.style.setProperty("--rx", `${(-(y / 100 - 0.5) * 14).toFixed(2)}deg`);
+          card.style.setProperty("--gx", `${x.toFixed(1)}%`);
+          card.style.setProperty("--gy", `${y.toFixed(1)}%`);
+        });
+        card.addEventListener("mouseleave", () => {
+          card.style.setProperty("--ry", "0deg");
+          card.style.setProperty("--rx", "0deg");
+        });
+      });
+    }
+
+    function filterCourses(cat) {
+      activeCourseFilter = cat;
+      ["ALL", "Tech", "Design"].forEach(c => {
+        const btn = document.getElementById("cFilter" + c);
+        if (!btn) return;
+        btn.className = (c === cat)
+          ? "px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 cursor-pointer"
+          : "px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-slate-300 border border-slate-700 cursor-pointer";
+      });
+      renderCourses();
+    }
+
+    function renderCourses() {
+      const grid = document.getElementById("lmsCoursesGrid");
+      const list = activeCourseFilter === "ALL"
+        ? LMS_COURSES
+        : LMS_COURSES.filter(c => c.track === activeCourseFilter);
+
+      grid.innerHTML = list.map(c => {
+        const m = getCourseMeta(c.id);
+        return `
+          <div class="perspective-wrap">
+            <div class="lms-3d-card rounded-2xl bg-slate-900/95 border border-slate-800 hover:border-emerald-400/65 overflow-hidden flex flex-col justify-between shadow-xl h-full">
+              <div class="glare-3d"></div>
+              <div>
+                <div class="relative bg-slate-950 border-b border-slate-800">
+                  <img src="${c.img}" alt="${c.title}" class="w-full h-40 object-cover block" />
+                  <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-600 text-white shadow">
+                    ${c.badge}
+                  </span>
+                </div>
+                <div class="p-3.5">
+                  <h3 class="text-sm font-black text-white">${c.title}</h3>
+                  <div class="text-[11px] font-bold text-emerald-300 mt-0.5">${c.instructor}</div>
+                  <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">${c.desc}</p>
+                </div>
+              </div>
+
+              <div class="px-3.5 pb-3.5 space-y-2">
+                <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-800">
+                  <button type="button" onclick="toggleCourseLike('${c.id}')" class="py-1.5 rounded-lg text-[11px] font-extrabold ${m.liked ? "bg-rose-500/20 text-rose-300 border border-rose-400/40" : "bg-slate-800 text-slate-200"} cursor-pointer">
+                    <i class="fas fa-heart mr-1"></i> ${m.likes}
+                  </button>
+                  <button type="button" onclick="openCourseNotes('${c.id}')" class="py-1.5 rounded-lg text-[11px] font-extrabold bg-slate-800 text-amber-300 cursor-pointer">
+                    <i class="fas fa-note-sticky mr-1"></i> ${m.notes.length}
+                  </button>
+                  <button type="button" onclick="shareCourseItem('${c.id}')" class="py-1.5 rounded-lg text-[11px] font-extrabold bg-slate-800 text-sky-300 cursor-pointer">
+                    <i class="fas fa-share mr-1"></i> ${m.shares}
+                  </button>
+                </div>
+                <button type="button" onclick="switchTab('tabClassroom')" class="w-full py-2 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-600 text-slate-950 cursor-pointer">
+                  <i class="fas fa-play mr-1"></i> Start Lesson
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      attach3DTilt();
+    }
+
+    function stopLessonClip() {
+      if (lessonTimer) {
+        clearInterval(lessonTimer);
+        lessonTimer = null;
+      }
+      document.getElementById("lessonPreviewImg")?.classList.remove("lesson-playing");
+    }
+
+    function selectLesson(lid, autoPlay = false) {
+      const les = LMS_LESSONS.find(x => x.id === lid) || LMS_LESSONS[0];
+      lmsState.activeLessonId = les.id;
+      saveLmsState();
+      stopLessonClip();
+
+      document.getElementById("lessonPreviewImg").src = les.img;
+      document.getElementById("lessonCountdownBadge").innerText = `${les.durSec}s Ready`;
+      document.getElementById("lessonProgressBar").style.width = "0%";
+      document.getElementById("lessonStatusText").innerText = `Selected: ${les.title} (${les.course})`;
+      renderLessonsList();
+      if (autoPlay) playActiveLessonClip();
+    }
+
+    function playActiveLessonClip() {
+      const les = LMS_LESSONS.find(x => x.id === lmsState.activeLessonId) || LMS_LESSONS[0];
+      stopLessonClip();
+      const totalSec = les.durSec || 8;
+      const totalMs = totalSec * 1000;
+      let elapsed = 0;
+
+      const img = document.getElementById("lessonPreviewImg");
+      const bar = document.getElementById("lessonProgressBar");
+      const cd = document.getElementById("lessonCountdownBadge");
+      const st = document.getElementById("lessonStatusText");
+
+      img.classList.add("lesson-playing");
+      lessonTimer = setInterval(() => {
+        elapsed += 150;
+        const pct = Math.min(100, (elapsed / totalMs) * 100);
+        const rem = Math.max(0, Math.ceil((totalMs - elapsed) / 1000));
+        bar.style.width = `${pct}%`;
+        cd.innerText = `${rem}s left`;
+        st.innerText = `▶ Playing "${les.title}" • ${rem}s remaining of ${totalSec}s preview`;
+        if (elapsed >= totalMs) {
+          stopLessonClip();
+          cd.innerText = `${totalSec}s Ready`;
+          st.innerText = `✔ Completed ${totalSec}s lesson preview.`;
+        }
+      }, 150);
+    }
+
+    function toggleActiveLessonDone(targetId = null) {
+      const lid = targetId || lmsState.activeLessonId;
+      if (lmsState.completedLessons.includes(lid)) {
+        lmsState.completedLessons = lmsState.completedLessons.filter(id => id !== lid);
+      } else {
+        lmsState.completedLessons.push(lid);
+      }
+      saveLmsState();
+      syncLmsStats();
+      renderLessonsList();
+    }
+
+    function renderLessonsList() {
+      const box = document.getElementById("lmsLessonsList");
+      box.innerHTML = LMS_LESSONS.map(les => {
+        const done = lmsState.completedLessons.includes(les.id);
+        const current = lmsState.activeLessonId === les.id;
+        return `
+          <div class="rounded-2xl bg-slate-950 border ${current ? "border-emerald-400" : "border-slate-800"} p-3.5 flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-black uppercase text-emerald-300">${les.course}</span>
+                <span class="text-[10px] font-bold text-slate-400">${les.durSec}s clip</span>
+              </div>
+              <div class="text-xs font-black text-white mt-1">${les.title}</div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="selectLesson('${les.id}', true)" class="py-1.5 rounded-xl text-[11px] font-black bg-blue-600 text-white cursor-pointer">
+                Preview
+              </button>
+              <button type="button" onclick="toggleActiveLessonDone('${les.id}')" class="py-1.5 rounded-xl text-[11px] font-black ${done ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40" : "bg-slate-800 text-slate-300"} cursor-pointer">
+                ${done ? "Done ✓" : "Mark Done"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function submitLmsQuiz() {
+      let score = 0;
+      if (document.getElementById("q1Select").value === "localStorage") score += 1;
+      if (document.getElementById("q2Select").value === "3yr") score += 1;
+      if (document.getElementById("q3Select").value === "50_50") score += 1;
+      lmsState.quizScore = score;
+      saveLmsState();
+      syncLmsStats();
+      document.getElementById("quizResultMsg").innerText = `Saved Quiz Score: ${score} / 3`;
+    }
+
+    function renderLmsLedger() {
+      document.getElementById("lmsWalletLedger").innerHTML = lmsState.ledger.map(l => `
+        <div class="rounded-xl bg-slate-950 border ${l.isPos ? "border-emerald-500/30" : "border-rose-500/30"} px-3.5 py-2.5 flex items-center justify-between">
+          <span class="text-slate-200"><strong class="${l.isPos ? "text-emerald-300" : "text-rose-300"}">[${l.tag}]</strong> ${l.detail}</span>
+          <span class="font-extrabold ${l.isPos ? "text-emerald-400" : "text-rose-400"}">${l.amt}</span>
+        </div>
+      `).join("");
+    }
+
+    function doLmsDeposit() {
+      const amt = Number(document.getElementById("lmsDepAmt").value);
+      if (!amt || amt <= 0) return;
+      lmsState.wallet += amt;
+      document.getElementById("lmsDepAmt").value = "";
+      lmsState.ledger.unshift({ tag: "DEPOSIT", detail: "Tuition Credit Deposit", amt: `+$${amt.toFixed(2)}`, isPos: true });
+      saveLmsState();
+      syncLmsStats();
+      renderLmsLedger();
+    }
+
+    function doLmsWithdraw() {
+      const amt = Number(document.getElementById("lmsWdAmt").value);
+      if (!amt || amt <= 0 || amt > lmsState.wallet) return;
+      lmsState.wallet -= amt;
+      document.getElementById("lmsWdAmt").value = "";
+      lmsState.ledger.unshift({ tag: "WITHDRAW", detail: "Tuition Credit Payout", amt: `-$${amt.toFixed(2)}`, isPos: false });
+      saveLmsState();
+      syncLmsStats();
+      renderLmsLedger();
+    }
+
+    function formatCurrency(val, mode) {
+      return mode === "INR"
+        ? `₹${Number(val).toLocaleString("en-IN")}`
+        : `${Number(val).toLocaleString("en-US")} USDT`;
+    }
+
+    function getActivePlan() {
+      return LMS_PLANS.find(p => p.id === activePlanId) || LMS_PLANS[1];
+    }
+
+    function changeCurrency(mode) {
+      activeCurrency = mode;
+      const isINR = mode === "INR";
+      document.getElementById("currBtnINR").className = isINR
+        ? "px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-blue-500 text-white cursor-pointer"
+        : "px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer";
+      document.getElementById("currBtnCRYPTO").className = !isINR
+        ? "px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-blue-500 text-white cursor-pointer"
+        : "px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer";
+      renderOfferPlans();
+    }
+
+    function choosePlan(id) {
+      activePlanId = id;
+      renderOfferPlans();
+    }
+
+    function renderOfferPlans() {
+      const container = document.getElementById("offerTiersGrid");
+      const plan = getActivePlan();
+      const totalOffer = activeCurrency === "INR" ? plan.inrOff : plan.usdtOff;
+      const halfAmt = totalOffer / 2;
+
+      container.innerHTML = LMS_PLANS.map(item => {
+        const selected = item.id === activePlanId;
+        const inrHalf = item.inrOff / 2;
+        const usdtHalf = item.usdtOff / 2;
+        return `
+          <div onclick="choosePlan('${item.id}')" class="rounded-2xl p-4 bg-gradient-to-br ${item.gradient} border transition cursor-pointer flex flex-col justify-between gap-3 ${selected ? "ring-2 ring-white/80 scale-[1.01]" : "opacity-95 hover:opacity-100"}">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-base font-black text-white">${item.name}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/25 text-emerald-200 border border-emerald-400/50">20% OFF</span>
+              </div>
+              <div class="text-[10px] font-extrabold text-amber-300 mt-0.5">${item.badge}</div>
+              <p class="text-xs text-slate-200 mt-1.5 leading-relaxed">${item.desc}</p>
+              <div class="mt-3 rounded-xl bg-slate-950/85 border border-white/10 p-3 space-y-2">
+                <div>
+                  <div class="text-[10px] font-bold uppercase text-emerald-300">INR Rate</div>
+                  <div class="flex items-baseline gap-2">
+                    <span class="text-xs line-through text-slate-400">₹${item.inrReg.toLocaleString("en-IN")}</span>
+                    <span class="text-lg font-black text-emerald-300">₹${item.inrOff.toLocaleString("en-IN")}</span>
+                  </div>
+                  <div class="text-[10px] text-slate-300">50% Now: ₹${inrHalf.toLocaleString("en-IN")} • After Delivery: ₹${inrHalf.toLocaleString("en-IN")}</div>
+                </div>
+                <div class="border-t border-slate-800 pt-2">
+                  <div class="text-[10px] font-bold uppercase text-amber-300">Crypto Rate</div>
+                  <div class="flex items-baseline gap-2">
+                    <span class="text-xs line-through text-slate-400">${item.usdtReg.toLocaleString("en-US")} USDT</span>
+                    <span class="text-lg font-black text-amber-300">${item.usdtOff.toLocaleString("en-US")} USDT</span>
+                  </div>
+                  <div class="text-[10px] text-slate-300">50% Now: ${usdtHalf.toLocaleString("en-US")} USDT • After Delivery: ${usdtHalf.toLocaleString("en-US")} USDT</div>
+                </div>
+              </div>
+              <div class="text-[11px] text-amber-200 mt-2">
+                3-Year Free Support on Delivered Features (New features/add-ons extra)
+              </div>
+            </div>
+            <button type="button" onclick="event.stopPropagation(); choosePlan('${item.id}'); orderSelectedOffer();" class="w-full py-2.5 rounded-xl text-xs font-black transition cursor-pointer ${selected ? "bg-gradient-to-r from-emerald-500 to-blue-500 text-white shadow-lg" : "bg-slate-950/90 hover:bg-slate-900 text-white border border-white/15"}">
+              Order Now (${item.name})
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("selectedOfferSummary").innerText =
+        `${plan.name} Selected — ${formatCurrency(totalOffer, activeCurrency)} (20% OFF | 50% Now: ${formatCurrency(halfAmt, activeCurrency)} • 50% After Delivery: ${formatCurrency(halfAmt, activeCurrency)})`;
+    }
+
+    function openOfferInbox() {
+      renderOfferPlans();
+      document.getElementById("offerModal").classList.remove("hidden");
+    }
+
+    function closeOfferInbox() {
+      document.getElementById("offerModal").classList.add("hidden");
+    }
+
+    function openFallbackPay(msg) {
+      document.getElementById("fallbackPayMessage").innerText = msg;
+      document.getElementById("fallbackPayModal").classList.remove("hidden");
+    }
+
+    function closeFallbackPay() {
+      document.getElementById("fallbackPayModal").classList.add("hidden");
+    }
+
+    function getParentWa() {
+      try {
+        if (window.parent && window.parent.globalSettings && window.parent.globalSettings.wa) {
+          return String(window.parent.globalSettings.wa).replace(/[^0-9]/g, "") || FALLBACK_WA;
+        }
+      } catch (_) {}
+      return FALLBACK_WA;
+    }
+
+    function orderSelectedOffer() {
+      const plan = getActivePlan();
+      const totalOffer = activeCurrency === "INR" ? plan.inrOff : plan.usdtOff;
+      const halfAmt = totalOffer / 2;
+      const wa = getParentWa();
+
+      const text =
+        `🚀 *NEW ORDER — ${COMPANY_NAME.toUpperCase()}*\n\n` +
+        `🎓 *System:* ${APP_TITLE} (${lmsState.brand})\n` +
+        `📦 *Plan:* ${plan.name} (20% OFF)\n` +
+        `💱 *Currency:* ${activeCurrency === "INR" ? "INR (₹)" : "Crypto (USDT)"}\n` +
+        `💰 *Offer Price:* ${formatCurrency(totalOffer, activeCurrency)}\n` +
+        `💳 *Split:* 50% Now (${formatCurrency(halfAmt, activeCurrency)}) + 50% After Delivery (${formatCurrency(halfAmt, activeCurrency)})\n` +
+        `🛡️ *Support:* 3-Year Free Support on Delivered Features (New features/add-ons charged separately)`;
+
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({
+            type: "ORDER_DEMO_PLAN",
+            company: COMPANY_NAME,
+            app: APP_TITLE,
+            plan: plan.name,
+            currency: activeCurrency,
+            amount: totalOffer
+          }, "*");
+        }
+      } catch (_) {}
+
+      window.open(`https://wa.me/${wa}?text=${encodeURIComponent(text)}`, "_blank");
+    }
+
+    function paySelectedOffer() {
+      const plan = getActivePlan();
+      const totalOffer = activeCurrency === "INR" ? plan.inrOff : plan.usdtOff;
+      const halfNow = totalOffer / 2;
+      const label = `${APP_TITLE} — ${plan.name} (${formatCurrency(halfNow, activeCurrency)} 50% Advance of ${formatCurrency(totalOffer, activeCurrency)})`;
+      let handedOff = false;
+
+      try {
+        const frames = [window.parent, window.top].filter(Boolean);
+        for (const frame of frames) {
+          if (typeof frame.openPayModal === "function") {
+            frame.openPayModal(label, halfNow, activeCurrency);
+            handedOff = true;
+            break;
+          }
+          if (typeof frame.openPay === "function") {
+            frame.openPay(label, halfNow, activeCurrency);
+            handedOff = true;
+            break;
+          }
+          if (frame !== window) {
+            frame.postMessage({
+              type: "OPEN_PAY",
+              company: COMPANY_NAME,
+              app: APP_TITLE,
+              plan: plan.name,
+              label: label,
+              amount: halfNow,
+              totalAmount: totalOffer,
+              currency: activeCurrency
+            }, "*");
+          }
+        }
+      } catch (_) {}
+
+      if (!handedOff) {
+        openFallbackPay(
+          `Selected: ${APP_TITLE} (${plan.name} Plan) • 50% Advance Due Now: ${formatCurrency(halfNow, activeCurrency)} (Total Offer: ${formatCurrency(totalOffer, activeCurrency)}). Your parent portal has been signaled via postMessage if hosted inside ${COMPANY_NAME}; you can also confirm via WhatsApp.`
+        );
+      }
+    }
+
+    function scrollToLmsAbout() {
+      switchTab("tabCourses");
+      setTimeout(() => {
+        document.getElementById("lmsAboutBox")?.scrollIntoView({ behavior: "smooth" });
+      }, 60);
+    }
+
+    function switchTab(id) {
+      ["tabCourses", "tabClassroom", "tabWallet"].forEach(tab => {
+        document.getElementById(tab)?.classList.add("hidden");
+        const navBtn = document.getElementById("nav_" + tab);
+        if (navBtn) {
+          navBtn.className = "py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-slate-900 text-slate-300 hover:text-white cursor-pointer";
+        }
+        const topBtn = document.getElementById("topBtn_" + tab);
+        if (topBtn) {
+          topBtn.className = "px-3.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-900 text-slate-300 hover:text-white border border-slate-800 shrink-0 cursor-pointer";
+        }
+      });
+      document.getElementById(id)?.classList.remove("hidden");
+      const activeNav = document.getElementById("nav_" + id);
+      if (activeNav) {
+        activeNav.className = "py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white cursor-pointer";
+      }
+      const activeTop = document.getElementById("topBtn_" + id);
+      if (activeTop) {
+        activeTop.className = "px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-gradient-to-r from-emerald-500 to-teal-600 text-white shrink-0 cursor-pointer";
+      }
+    }
+
+    applyLmsBrand();
+    syncLmsStats();
+    renderCourses();
+    selectLesson(lmsState.activeLessonId, false);
+    renderLmsLedger();
+    renderOfferPlans();
+  </script>
+</body>
+</html>
